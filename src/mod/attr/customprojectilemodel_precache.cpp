@@ -4,6 +4,7 @@
 #include "stub/tfbot.h"
 #include "util/scope.h"
 #include "stub/projectiles.h"
+#include <cstdint>
 
 
 namespace Mod::Attr::CustomProjectileModel_Precache
@@ -16,9 +17,12 @@ namespace Mod::Attr::CustomProjectileModel_Precache
 	}
 	
 	void SetCustomProjectileModel(CBaseCombatWeapon *weapon, CBaseAnimating *proj){
-		CAttributeList &attrlist = weapon->GetItem()->GetAttributeList();
+		if (weapon == nullptr || proj == nullptr || weapon->GetAttributeManager() == nullptr) {
+			return;
+		}
+
 		const char *modelname = weapon->GetAttributeManager()->ApplyAttributeStringWrapper(NULL_STRING, weapon, PStrT<"custom_projectile_model">()).ToCStr();
-		if (modelname != nullptr && modelname[0] != '\0' && STRING(proj->GetModelName()) != modelname) {
+		if (modelname != nullptr && reinterpret_cast<uintptr_t>(modelname) >= 0x10000 && modelname[0] != '\0' && STRING(proj->GetModelName()) != modelname) {
 			CBaseEntity::PrecacheModel(modelname);
 			proj->SetModel(modelname);
 			// DevMsg("Setting custom projectile model to %s \n",modelname);
