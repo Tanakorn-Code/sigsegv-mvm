@@ -1,6 +1,7 @@
 #include "util/pooled_string.h"
 #include "util/misc.h"
 #include "link/link.h"
+#include <cstdint>
 WARN_IGNORE__DEPRECATED_ENUM_ENUM_CONVERSION()
 WARN_IGNORE__SIGN_COMPARE()
 #include "utlhashtable.h"
@@ -55,6 +56,8 @@ namespace Util::PooledStringMod
     
     inline string_t AllocPooledString_StaticConstantStringPointerDo(const char *str)
     {
+        if (str == nullptr || reinterpret_cast<uintptr_t>(str) < 0x10000 || str[0] == '\0') return NULL_STRING;
+
         const char * &cached = pool_fast2[ pool_fast2.Insert( str, NULL ) ];
         if (cached == nullptr) {
 			auto [it, inserted] = pool->emplace(str, str);
@@ -68,7 +71,7 @@ namespace Util::PooledStringMod
     
     inline string_t AllocPooledStringDo(const char *str)
     {
-        if (str == nullptr || str[0] == '\0') return NULL_STRING;
+        if (str == nullptr || reinterpret_cast<uintptr_t>(str) < 0x10000 || str[0] == '\0') return NULL_STRING;
 
         auto [it, inserted] = pool->emplace(str, str);
         if (inserted) {
@@ -89,6 +92,8 @@ namespace Util::PooledStringMod
 
     DETOUR_DECL_STATIC(string_t, FindPooledString, const char *str)
     {
+        if (str == nullptr || reinterpret_cast<uintptr_t>(str) < 0x10000 || str[0] == '\0') return NULL_STRING;
+
         auto it = pool->find(str);
         return MAKE_STRING(it != pool->end() ? it->second : nullptr);
     }
